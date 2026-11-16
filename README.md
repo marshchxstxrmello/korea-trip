@@ -60,13 +60,18 @@ Never use the **service_role** / **secret** key in this app.
 
 1. Go to **vercel.com** → **Sign Up** → choose **Hobby** → **Continue with GitHub**.
 2. Click **Add New…** → **Project**, find `korea-trip`, and click **Import**. If GitHub asks, allow Vercel to see that repository.
-3. Before deploying, open **Environment Variables** and add these two:
-   | Name | Value |
+3. Click **Deploy**. On the import page, the **Environment Variables** section may be folded away or missing. That's fine: you add the keys in the next step. The first deploy will show "Setup needed" until then.
+4. After the deploy finishes, open the project and go to **Settings** → **Environment Variables**. Add these two, ticking **Production**, **Preview** and **Development** for each:
+   | Key | Value |
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | your Project URL from Step 3 |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | your anon / publishable key from Step 3 |
-4. Click **Deploy**. After a minute or two you get a free address like `https://korea-trip-xxxx.vercel.app`.
-5. Open it, click **Create an account**, and pick your username and password.
+
+   Both are **public config, not secrets**. Anything starting with `NEXT_PUBLIC_` is sent to every visitor's browser. The anon/publishable key is designed for that: the security rules in `schema.sql` decide what each logged-in user can do. Leave Vercel's **Sensitive** switch off.
+5. Redeploy so the site picks up the keys:
+   - Go to the **Deployments** tab and click **⋯** next to the latest deployment → **Redeploy**.
+   - Untick **Use existing Build Cache** if it's shown, then confirm. The keys are built into the site, so the site must be rebuilt for them to take effect.
+6. When it finishes, open your free address, like `https://korea-trip-xxxx.vercel.app`. Click **Create an account**, then pick your username and password.
 
 ## Step 6 — Invite your friends
 
@@ -74,6 +79,23 @@ Never use the **service_role** / **secret** key in this app.
 2. Once all 7 of you have signed up, go back to Supabase → **Authentication** → **Sign In / Providers**. Turn **Allow new users to sign up** **OFF**, so nobody else can join.
 
 ---
+
+## Update 2: dark theme, collapsible sidebar, Seoul map
+
+If you set the app up before this update:
+
+1. **Supabase → SQL Editor → New query.** Paste `supabase/002_map_pins.sql` and press **Run**. This adds map coordinates to each place.
+2. **GitHub → your `korea-trip` repository → Add file → Upload files.** Drag in everything from the new `korea-trip` folder and click **Commit changes**. Files with the same name are replaced.
+   - Changed: `package.json`, `app/layout.js`, `app/globals.css`, `components/Dashboard.js`, `components/VisitList.js`, `components/VisitForm.js`, `components/Login.js`
+   - New: `components/VisitMap.js`, `components/Icons.js`, `lib/geocode.js`, `supabase/002_map_pins.sql`
+3. Vercel rebuilds by itself. It installs the map library (Leaflet) automatically because `package.json` changed.
+
+**Putting your places on the map.** The map starts empty. In **List of Visits** there are three ways to add pins:
+- **Auto-locate from address** looks up every place that has an address, one per second, using OpenStreetMap's free search. Some romanised addresses won't be found.
+- **Place a pin by hand** lets you pick a place and then click its spot on the map. To fix a wrong pin, select it and click **Move pin**.
+- **Edit → Map pin** lets you paste coordinates. In Google Maps, right-click the place, then click the numbers at the top to copy them (e.g. `37.5571, 126.9368`).
+
+The map uses free CARTO dark tiles with OpenStreetMap data. They're free for personal, non-commercial use like this, with the credit shown in the corner.
 
 ## Using it
 

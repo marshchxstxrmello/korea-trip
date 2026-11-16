@@ -1,92 +1,262 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import VisitMap, { CATEGORY_COLOUR } from '@/components/VisitMap';
+import Icon from '@/components/Icons';
+import { toSgd } from '@/lib/fx';
 
-export default function VisitList({ visits, favs, me, nameOf, onNew, onRemove, onEdit }) {
+export default function VisitList({
+  visits,
+  favs,
+  me,
+  fx,
+  nameOf,
+  selectedId,
+  onSelect,
+  placingId,
+  onStartPlacing,
+  onPlace,
+  onAutoLocate,
+  locating,
+  resizeKey,
+  onNew,
+  onRemove,
+  onEdit,
+  onFav,
+  onAddToItinerary,
+}) {
   const [filter, setFilter] = useState('All');
-  const shown = filter === 'All' ? visits : visits.filter((v) => v.category === filter);
+  const [query, setQuery] = useState('');
+
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return visits.filter(
+      (v) =>
+        (filter === 'All' || v.category === filter) &&
+        (!q || `${v.name} ${v.address || ''} ${v.subtype || ''}`.toLowerCase().includes(q))
+    );
+  }, [visits, filter, query]);
+
+  const pinned = visits.filter((v) => v.lat != null && v.lng != null).length;
+  const unpinned = visits.filter((v) => v.lat == null || v.lng == null);
+  const sel = visits.find((v) => v.id === selectedId) || null;
+  const placing = visits.find((v) => v.id === placingId) || null;
   const favCount = (id) => favs.filter((f) => f.visit_id === id).length;
+  const isMyFav = (id) => favs.some((f) => f.visit_id === id && f.user_id === me);
 
   return (
-    <div className="panel">
-      <div className="panel-head">
-        <div>
-          <h2>List of all visits</h2>
-          <p className="muted">Everything from Food, Cafe and Shopping in one list. Anyone can add a place.</p>
+    <div className="stack">
+      {/* ───── Map ───── */}
+      <div className="map-shell">
+        <VisitMap
+          visits={shown}
+          selectedId={selectedId}
+          onSelect={onSelect}
+          placingId={placingId}
+          onPlace={onPlace}
+          resizeKey={resizeKey}
+        />
+
+        <div className="map-search">
+          <Icon name="search" />
+          <input placeholder="Search places…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <span className="kbd">
+            {pinned}/{visits.length} on map
+          </span>
         </div>
-        <button className="btn primary" onClick={onNew}>
-          + New visit
-        </button>
+
+        <div className="map-legend">
+          {Object.entries(CATEGORY_COLOUR).map(([cat, colour]) => (
+            <span key={cat}>
+              <i style={{ background: colour }} /> {cat}
+            </span>
+          ))}
+        </div>
+
+        {placing ? (
+          <div className="map-banner">
+            <Icon name="target" /> Click on the map to place <strong>{placing.name}</strong>
+            <button className="btn small" onClick={() => onStartPlacing(null)}>
+              Cancel
+            </button>
+          </div>
+        ) : (
+          unpinned.length > 0 && (
+            <div className="map-banner subtle">
+              {unpinned.length} place{unpinned.length > 1 ? 's' : ''} not on the map yet
+              <button className="btn small" disabled={locating} onClick={onAutoLocate}>
+                {locating ? 'Locating…' : 'Auto-locate from address'}
+              </button>
+              <select
+                className="small-select"
+                value=""
+                onChange={(e) => e.target.value && onStartPlacing(Number(e.target.value))}
+              >
+                <option value="">Place a pin by hand…</option>
+                {unpinned.map((v) => (
+                  <option key={v.id} value={v.id}>
+                    {v.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )
+        )}
+
+        {sel && !placing && (
+          <div className="map-card">
+            <div className="map-card-head">
+              <span className="chip">
+                {sel.emoji} {sel.name}
+                <i className="dot" style={{ background: CATEGORY_COLOUR[sel.category] }} />
+              </span>
+              <span className="tag">{sel.category}</span>
+              <button className="icon-btn" onClick={() => onSelect(null)} aria-label="Close">
+                <Icon name="close" size={16} />
+              </button>
+            </div>
+            <div className="map-card-addr muted">{sel.address || 'Address not filled in'}</div>
+            <div className="map-card-stats">
+              <div>
+                <label>Hours</label>
+                <strong>{sel.open_time && sel.close_time ? `${sel.open_time}–${sel.close_time}` : '—'}</strong>
+              </div>
+              <div>
+                <label>Cost</label>
+                <strong>
+                  {sel.cost_krw != null
+                    ? `₩${sel.cost_krw.toLocaleString('en-US')} · S$${toSgd(sel.cost_krw, fx?.rate)?.toFixed(2) ?? '—'}`
+                    : '—'}
+                </strong>
+              </div>
+              <div>
+                <label>Reviews</label>
+                <strong>{sel.stars != null ? `★ ${Number(sel.stars).toFixed(1)}` : '—'}</strong>
+              </div>
+              <div>
+                <label>{sel.category === 'Shopping' ? 'Apparel' : 'Cuisine'}</label>
+                <strong>{sel.subtype || '—'}</strong>
+              </div>
+            </div>
+            <div className="map-card-actions">
+              <button className={`star ${isMyFav(sel.id) ? 'on' : ''}`} onClick={() => onFav(sel)} title="Favourite">
+                {isMyFav(sel.id) ? '★' : '☆'}
+              </button>
+              {sel.naver_url && (
+                <a className="btn small" href={sel.naver_url} target="_blank" rel="noreferrer">
+                  Naver ↗
+                </a>
+              )}
+              <button className="btn small" onClick={() => onStartPlacing(sel.id)}>
+                Move pin
+              </button>
+              <button className="btn small" onClick={() => onEdit(sel)}>
+                Edit
+              </button>
+              <button className="btn small primary" onClick={() => onAddToItinerary(sel)}>
+                + Itinerary
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
-      <div className="tabs-inline">
-        {['All', 'Food', 'Cafe', 'Shopping'].map((c) => (
-          <button key={c} className={filter === c ? 'active' : ''} onClick={() => setFilter(c)}>
-            {c}
+      {/* ───── Table ───── */}
+      <div className="panel">
+        <div className="panel-head">
+          <div>
+            <h2>List of all visits</h2>
+            <p className="muted">Food, Cafe and Shopping in one list. Click a name to find it on the map.</p>
+          </div>
+          <button className="btn primary" onClick={onNew}>
+            + New visit
           </button>
-        ))}
-      </div>
+        </div>
 
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Name</th>
-              <th>Category</th>
-              <th>Address</th>
-              <th>Postal</th>
-              <th>Naver link</th>
-              <th>Added by</th>
-              <th>★</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.length === 0 && (
+        <div className="tabs-inline">
+          {['All', 'Food', 'Cafe', 'Shopping'].map((c) => (
+            <button key={c} className={filter === c ? 'active' : ''} onClick={() => setFilter(c)}>
+              {c}
+            </button>
+          ))}
+        </div>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={9} className="muted">
-                  Nothing here yet.
-                </td>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Address</th>
+                <th>Postal</th>
+                <th>Naver link</th>
+                <th>Added by</th>
+                <th>★</th>
+                <th>Map</th>
+                <th></th>
               </tr>
-            )}
-            {shown.map((v) => {
-              const canRemove = !v.added_by || v.added_by === me;
-              return (
-                <tr key={v.id}>
-                  <td className="muted">V{String(v.id).padStart(2, '0')}</td>
-                  <td>
-                    {v.emoji} {v.name}
-                  </td>
-                  <td>{v.category}</td>
-                  <td>{v.address || <span className="muted">—</span>}</td>
-                  <td>{v.postal || <span className="muted">—</span>}</td>
-                  <td>
-                    {v.naver_url ? (
-                      <a href={v.naver_url} target="_blank" rel="noreferrer">
-                        Naver ↗
-                      </a>
-                    ) : (
-                      <span className="muted">—</span>
-                    )}
-                  </td>
-                  <td>{v.added_by ? nameOf(v.added_by) : <span className="muted">starter list</span>}</td>
-                  <td>{favCount(v.id) || ''}</td>
-                  <td className="nowrap">
-                    <button className="btn small" onClick={() => onEdit(v)}>
-                      Edit
-                    </button>{' '}
-                    {canRemove && (
-                      <button className="btn small danger" onClick={() => onRemove(v)}>
-                        ✕ Remove
-                      </button>
-                    )}
+            </thead>
+            <tbody>
+              {shown.length === 0 && (
+                <tr>
+                  <td colSpan={10} className="muted">
+                    Nothing here yet.
                   </td>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
+              )}
+              {shown.map((v) => {
+                const canRemove = !v.added_by || v.added_by === me;
+                const onMap = v.lat != null && v.lng != null;
+                return (
+                  <tr key={v.id} className={v.id === selectedId ? 'row-sel' : ''}>
+                    <td className="muted mono">V{String(v.id).padStart(2, '0')}</td>
+                    <td>
+                      <button
+                        className="link-row"
+                        onClick={() => {
+                          onSelect(v.id);
+                          window.scrollTo({ top: 0, behavior: 'smooth' });
+                        }}
+                      >
+                        {v.emoji} {v.name}
+                      </button>
+                    </td>
+                    <td>
+                      <span className="cat" style={{ '--cat': CATEGORY_COLOUR[v.category] }}>
+                        {v.category}
+                      </span>
+                    </td>
+                    <td>{v.address || <span className="muted">—</span>}</td>
+                    <td className="mono">{v.postal || <span className="muted">—</span>}</td>
+                    <td>
+                      {v.naver_url ? (
+                        <a href={v.naver_url} target="_blank" rel="noreferrer">
+                          Naver ↗
+                        </a>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
+                    <td>{v.added_by ? nameOf(v.added_by) : <span className="muted">starter list</span>}</td>
+                    <td>{favCount(v.id) || ''}</td>
+                    <td>{onMap ? '📍' : <span className="muted">—</span>}</td>
+                    <td className="nowrap">
+                      <button className="btn small" onClick={() => onEdit(v)}>
+                        Edit
+                      </button>{' '}
+                      {canRemove && (
+                        <button className="btn small danger" onClick={() => onRemove(v)}>
+                          ✕ Remove
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

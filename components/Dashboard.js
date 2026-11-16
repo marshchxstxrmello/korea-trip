@@ -4,6 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getSupabase } from '@/lib/supabase';
 import { fetchKrwSgd } from '@/lib/fx';
 import { fmtDayLong } from '@/lib/time';
+import { geocodeAddress } from '@/lib/geocode';
+import Icon from '@/components/Icons';
 import Modal from '@/components/Modal';
 import Weather from '@/components/Weather';
 import VisitList from '@/components/VisitList';
@@ -15,14 +17,17 @@ import Users from '@/components/Users';
 import Notifications from '@/components/Notifications';
 
 const TABS = [
-  { key: 'weather', label: 'Weather', icon: '🌦️' },
-  { key: 'visits', label: 'List of Visits', icon: '📋' },
-  { key: 'Food', label: 'Food', icon: '🍜' },
-  { key: 'Cafe', label: 'Cafe', icon: '☕' },
-  { key: 'Shopping', label: 'Shopping', icon: '🛍️' },
-  { key: 'itinerary', label: 'Itinerary', icon: '🗓️' },
-  { key: 'users', label: 'Users', icon: '👥' },
+  { key: 'weather', label: 'Weather', icon: 'weather' },
+  { key: 'visits', label: 'List of Visits', icon: 'visits' },
+  { key: 'Food', label: 'Food', icon: 'food' },
+  { key: 'Cafe', label: 'Cafe', icon: 'cafe' },
+  { key: 'Shopping', label: 'Shopping', icon: 'shopping' },
+  { key: 'itinerary', label: 'Itinerary', icon: 'calendar' },
+  { key: 'users', label: 'Users', icon: 'users' },
 ];
+
+const CAT_LETTER = { Food: 'F', Cafe: 'C', Shopping: 'S' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const TABLES = ['profiles', 'visits', 'favourites', 'slots', 'slot_invites', 'activity'];
 
@@ -31,7 +36,12 @@ export default function Dashboard({ session }) {
   const me = session.user.id;
 
   const [tab, setTab] = useState('visits');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false); // phones
+  const [collapsed, setCollapsed] = useState(false); // desktop: icons only
+  const [favsOpen, setFavsOpen] = useState(true);
+  const [selectedVisit, setSelectedVisit] = useState(null);
+  const [placingId, setPlacingId] = useState(null);
+  const [locating, setLocating] = useState(false);
   const [profiles, setProfiles] = useState([]);
   const [visits, setVisits] = useState([]);
   const [favs, setFavs] = useState([]);
@@ -86,7 +96,22 @@ export default function Dashboard({ session }) {
 
   useEffect(() => {
     fetchKrwSgd().then(setFx);
+    try {
+      setCollapsed(window.localStorage.getItem('sidebarCollapsed') === '1');
+    } catch (e) {
+      /* storage unavailable: keep default */
+    }
   }, []);
+
+  function toggleCollapsed() {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      window.localStorage.setItem('sidebarCollapsed', next ? '1' : '0');
+    } catch (e) {
+      /* ignore */
+    }
+  }
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -236,6 +261,46 @@ export default function Dashboard({ session }) {
     return r.ok;
   }
 
+  async function setPin(visitId, lat, lng) {
+    const r = await check(sb.from('visits').update({ lat, lng }).eq('id', visitId), "Couldn't save the pin");
+    if (!r.ok) return;
+    setPlacingId(null);
+    setSelectedVisit(visitId);
+    load();
+  }
+
+  // Looks up every place without a pin, one per second (the free service's limit).
+  async function autoLocate() {
+    const todo = visits.filter((v) => (v.lat == null || v.lng == null) && v.address);
+    if (todo.length === 0) {
+      setToast('Every place with an address already has a pin.');
+      return;
+    }
+    setLocating(true);
+    let found = 0;
+    for (const v of todo) {
+      try {
+        const hit = await geocodeAddress(v.address);
+        if (hit) {
+          const { error } = await sb.from('visits').update({ lat: hit.lat, lng: hit.lng }).eq('id', v.id);
+          if (!error) found += 1;
+        }
+      } catch (e) {
+        /* skip this one */
+      }
+      await sleep(1100);
+    }
+    setLocating(false);
+    setToast(`Found ${found} of ${todo.length}. Place the rest by hand or paste coordinates in Edit.`);
+    load();
+  }
+
+  function showOnMap(id) {
+    setTab('visits');
+    setMenuOpen(false);
+    setSelectedVisit(id);
+  }
+
   async function openBell() {
     setSeenSnapshot(myProfile?.last_seen || null);
     setBellOpen(true);
@@ -250,40 +315,83 @@ export default function Dashboard({ session }) {
   const current = TABS.find((t) => t.key === tab);
 
   return (
-    <div className="app">
-      <aside className={`sidebar ${menuOpen ? 'open' : ''}`}>
-        <div className="brand">🇰🇷 Korea Trip</div>
+    <div className={`app ${collapsed ? 'side-collapsed' : ''}`}>
+      <aside className={`sidebar ${menuOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
+        <div className="brand">
+          <span className="logo">K</span>
+          <span className="brand-text">korea trip</span>
+          <button className="icon-btn collapse-btn" onClick={toggleCollapsed} aria-label="Collapse sidebar" title="Collapse sidebar">
+            <Icon name="panel" />
+          </button>
+        </div>
         <nav>
           {TABS.map((t) => (
             <button
               key={t.key}
               className={tab === t.key ? 'active' : ''}
+              title={t.label}
               onClick={() => {
                 setTab(t.key);
                 setMenuOpen(false);
               }}
             >
-              <span>{t.icon}</span> {t.label}
+              <Icon name={t.icon} />
+              <span className="nav-label">{t.label}</span>
+              {t.key === 'itinerary' && mySlots.length > 0 && <span className="nav-count">{mySlots.length}</span>}
             </button>
           ))}
         </nav>
+
+        <div className="side-section">
+          <button className="side-title" onClick={() => setFavsOpen(!favsOpen)}>
+            <span>MY FAVOURITES</span>
+            <Icon name="chevron" size={14} className={favsOpen ? '' : 'flip'} />
+          </button>
+          {favsOpen && (
+            <ul className="side-favs">
+              {favs
+                .filter((f) => f.user_id === me)
+                .map((f) => visitById[f.visit_id])
+                .filter(Boolean)
+                .slice(0, 8)
+                .map((v) => (
+                  <li key={v.id}>
+                    <button onClick={() => showOnMap(v.id)} title={v.name}>
+                      <span className="badge-cat">{CAT_LETTER[v.category]}</span>
+                      <span className="fav-name">{v.name}</span>
+                      <span className="muted">{favs.filter((x) => x.visit_id === v.id).length}</span>
+                    </button>
+                  </li>
+                ))}
+              {!favs.some((f) => f.user_id === me) && <li className="muted small side-empty">Tap ☆ on a place to pin it here</li>}
+            </ul>
+          )}
+        </div>
       </aside>
+      {menuOpen && <div className="scrim" onClick={() => setMenuOpen(false)} />}
 
       <main>
         <header className="topbar">
           <button className="icon-btn menu-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
-            ☰
+            <Icon name="panel" />
           </button>
+          {collapsed && (
+            <button className="icon-btn desk-only" onClick={toggleCollapsed} aria-label="Expand sidebar" title="Expand sidebar">
+              <Icon name="panel" />
+            </button>
+          )}
           <div className="topbar-title">{current?.label}</div>
           <div className="topbar-right">
-            <span className="muted small">
-              Logged in as <strong>{myProfile?.username || '…'}</strong>
+            <span className="live">
+              <i /> Live
             </span>
+            <span className="user-chip">{myProfile?.username || '…'}</span>
             <button className="bell" onClick={() => (bellOpen ? setBellOpen(false) : openBell())} aria-label="Notifications">
-              🔔{unread > 0 && <span className="badge">{unread}</span>}
+              <Icon name="bell" size={20} />
+              {unread > 0 && <span className="badge">{unread}</span>}
             </button>
-            <button className="btn small" onClick={signOut}>
-              Log out
+            <button className="icon-btn" onClick={signOut} title="Log out" aria-label="Log out">
+              <Icon name="logout" />
             </button>
           </div>
           {bellOpen && (
@@ -309,10 +417,21 @@ export default function Dashboard({ session }) {
                   visits={visits}
                   favs={favs}
                   me={me}
+                  fx={fx}
                   nameOf={nameOf}
+                  selectedId={selectedVisit}
+                  onSelect={setSelectedVisit}
+                  placingId={placingId}
+                  onStartPlacing={setPlacingId}
+                  onPlace={setPin}
+                  onAutoLocate={autoLocate}
+                  locating={locating}
+                  resizeKey={collapsed ? 'c' : 'o'}
                   onNew={() => setModal({ type: 'newVisit' })}
                   onRemove={removeVisit}
                   onEdit={(v) => setModal({ type: 'editVisit', visit: v })}
+                  onFav={toggleFav}
+                  onAddToItinerary={(v) => setModal({ type: 'addSlot', visit: v })}
                 />
               )}
               {['Food', 'Cafe', 'Shopping'].includes(tab) && (

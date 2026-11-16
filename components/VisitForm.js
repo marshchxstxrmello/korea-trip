@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { isValidHHMM } from '@/lib/time';
+import { parseLatLng, insideSeoul } from '@/lib/geocode';
 
 const CATEGORIES = ['Food', 'Cafe', 'Shopping'];
 
@@ -30,6 +31,7 @@ export default function VisitForm({ mode, initial = {}, onSave, onCancel }) {
     close_time: initial.close_time || '',
     emoji: initial.emoji || '',
     notes: initial.notes || '',
+    pin: initial.lat != null && initial.lng != null ? `${initial.lat}, ${initial.lng}` : '',
   });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -64,7 +66,20 @@ export default function VisitForm({ mode, initial = {}, onSave, onCancel }) {
         setError('Reviews must be between 0 and 5 stars.');
         return;
       }
+      let lat = null;
+      let lng = null;
+      if (blankToNull(f.pin)) {
+        const p = parseLatLng(f.pin);
+        if (!p || !insideSeoul(p.lat, p.lng)) {
+          setError('Map pin must be "latitude, longitude" inside Seoul, e.g. 37.5571, 126.9368.');
+          return;
+        }
+        lat = p.lat;
+        lng = p.lng;
+      }
       Object.assign(out, {
+        lat,
+        lng,
         subtype: blankToNull(f.subtype),
         cost_krw: cost == null ? null : Math.round(cost),
         stars,
@@ -147,6 +162,11 @@ export default function VisitForm({ mode, initial = {}, onSave, onCancel }) {
               <input value={f.close_time} onChange={set('close_time')} placeholder="2200" maxLength={4} />
             </label>
           </div>
+          <label>
+            Map pin (latitude, longitude)
+            <input value={f.pin} onChange={set('pin')} placeholder="37.5571, 126.9368" />
+            <span className="hint">Tip: in Google Maps, right-click the place and click the numbers at the top to copy them.</span>
+          </label>
           <label>
             Notes
             <input value={f.notes} onChange={set('notes')} />
