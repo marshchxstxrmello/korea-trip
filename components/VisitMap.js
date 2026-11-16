@@ -1,10 +1,21 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { SEOUL_BOUNDS, SEOUL_CENTER, escapeHtml } from '@/lib/geocode';
+import { SEOUL_BOUNDS, SEOUL_CENTER } from '@/lib/geocode';
 
 export const CATEGORY_COLOUR = { Food: '#e9b85c', Cafe: '#5cc8b8', Shopping: '#b48cf0' };
 const DEFAULT_EMOJI = { Food: '🍽️', Cafe: '☕', Shopping: '🛍️' };
+
+// OpenFreeMap: free vector map tiles, no API key, no sign-up.
+const STYLE_DARK = 'https://tiles.openfreemap.org/styles/dark';
+const STYLE_FALLBACK = 'https://tiles.openfreemap.org/styles/positron';
+
+// SEOUL_BOUNDS / SEOUL_CENTER are [lat, lng]; MapLibre wants [lng, lat].
+const BOUNDS = [
+  [SEOUL_BOUNDS[0][1], SEOUL_BOUNDS[0][0]],
+  [SEOUL_BOUNDS[1][1], SEOUL_BOUNDS[1][0]],
+];
+const CENTER = [SEOUL_CENTER[1], SEOUL_CENTER[0]];
 
 /**
  * Dark map of Seoul only (panning is locked to the city).
@@ -14,40 +25,47 @@ const DEFAULT_EMOJI = { Food: '🍽️', Cafe: '☕', Shopping: '🛍️' };
 export default function VisitMap({ visits, selectedId, onSelect, placingId, onPlace, resizeKey }) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
-  const layerRef = useRef(null);
-  const leafletRef = useRef(null);
+  const libRef = useRef(null);
+  const markersRef = useRef([]);
   const latest = useRef({});
   const [ready, setReady] = useState(false);
 
   latest.current = { onSelect, onPlace, placingId };
 
-  // Create the map once (Leaflet only works in the browser, so it's loaded here).
+  // Create the map once (MapLibre only works in the browser, so it's loaded here).
   useEffect(() => {
     let cancelled = false;
-    import('leaflet').then((mod) => {
+    import('maplibre-gl').then((mod) => {
       if (cancelled || mapRef.current || !boxRef.current) return;
-      const L = mod.default || mod;
-      leafletRef.current = L;
-      const map = L.map(boxRef.current, {
-        center: SEOUL_CENTER,
-        zoom: 13,
-        minZoom: 11,
+      const maplibregl = mod.default || mod;
+      libRef.current = maplibregl;
+      const map = new maplibregl.Map({
+        container: boxRef.current,
+        style: STYLE_DARK,
+        center: CENTER,
+        zoom: 12.5,
+        minZoom: 10.5,
         maxZoom: 18,
-        maxBounds: SEOUL_BOUNDS,
-        maxBoundsViscosity: 1.0,
-        zoomControl: false,
+        maxBounds: BOUNDS,
+        dragRotate: false,
+        pitchWithRotate: false,
+        attributionControl: { compact: true },
       });
-      L.control.zoom({ position: 'bottomright' }).addTo(map);
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
-        maxZoom: 19,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-      }).addTo(map);
-      layerRef.current = L.layerGroup().addTo(map);
+      map.touchZoomRotate.disableRotation();
+      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+      // If the dark style ever fails to load, fall back to the light one.
+      let fellBack = false;
+      map.on('error', (e) => {
+        if (!fellBack && !map.isStyleLoaded() && String(e?.error?.message || '').match(/style|fetch|404/i)) {
+          fellBack = true;
+          map.setStyle(STYLE_FALLBACK);
+        }
+      });
+
       map.on('click', (e) => {
         const { placingId: target, onPlace: place, onSelect: select } = latest.current;
-        if (target) place(target, e.latlng.lat, e.latlng.lng);
+        if (target) place(target, e.lngLat.lat, e.lngLat.lng);
         else select(null);
       });
       mapRef.current = map;
@@ -55,6 +73,8 @@ export default function VisitMap({ visits, selectedId, onSelect, placingId, onPl
     });
     return () => {
       cancelled = true;
+      markersRef.current.forEach((m) => m.remove());
+      markersRef.current = [];
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
@@ -65,25 +85,26 @@ export default function VisitMap({ visits, selectedId, onSelect, placingId, onPl
   // Redraw pins whenever the list or the selection changes.
   useEffect(() => {
     if (!ready) return;
-    const L = leafletRef.current;
-    const layer = layerRef.current;
-    layer.clearLayers();
-    visits
+    const maplibregl = libRef.current;
+    markersRef.current.forEach((m) => m.remove());
+    markersRef.current = visits
       .filter((v) => v.lat != null && v.lng != null)
-      .forEach((v) => {
-        const colour = CATEGORY_COLOUR[v.category] || '#cccccc';
-        const icon = L.divIcon({
-          className: 'pin-wrap',
-          html: `<div class="pin${v.id === selectedId ? ' sel' : ''}" style="--pin:${colour}"><span>${escapeHtml(
-            v.emoji || DEFAULT_EMOJI[v.category] || '📍'
-          )}</span></div>`,
-          iconSize: [36, 36],
-          iconAnchor: [18, 18],
+      .map((v) => {
+        const el = document.createElement('div');
+        el.className = `pin${v.id === selectedId ? ' sel' : ''}`;
+        el.style.setProperty('--pin', CATEGORY_COLOUR[v.category] || '#cccccc');
+        const emoji = document.createElement('span');
+        emoji.textContent = v.emoji || DEFAULT_EMOJI[v.category] || '📍';
+        const label = document.createElement('span');
+        label.className = 'pin-label';
+        label.textContent = v.name;
+        el.append(emoji, label);
+        el.addEventListener('click', (ev) => {
+          ev.stopPropagation(); // don't also count as a click on the map
+          const { placingId: target, onSelect: select } = latest.current;
+          if (!target) select(v.id);
         });
-        const marker = L.marker([v.lat, v.lng], { icon, riseOnHover: true, zIndexOffset: v.id === selectedId ? 1000 : 0 });
-        marker.bindTooltip(escapeHtml(v.name), { direction: 'top', offset: [0, -18], className: 'pin-tip' });
-        marker.on('click', () => latest.current.onSelect(v.id));
-        marker.addTo(layer);
+        return new maplibregl.Marker({ element: el }).setLngLat([v.lng, v.lat]).addTo(mapRef.current);
       });
   }, [ready, visits, selectedId]);
 
@@ -92,7 +113,7 @@ export default function VisitMap({ visits, selectedId, onSelect, placingId, onPl
     if (!ready || selectedId == null) return;
     const v = visits.find((x) => x.id === selectedId);
     if (v && v.lat != null && v.lng != null) {
-      mapRef.current.flyTo([v.lat, v.lng], Math.max(mapRef.current.getZoom(), 15), { duration: 0.6 });
+      mapRef.current.flyTo({ center: [v.lng, v.lat], zoom: Math.max(mapRef.current.getZoom(), 15), duration: 600 });
     }
     // only when the selection changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,7 +122,7 @@ export default function VisitMap({ visits, selectedId, onSelect, placingId, onPl
   // Keep the map sized right when the sidebar opens or closes.
   useEffect(() => {
     if (!ready) return undefined;
-    const t = setTimeout(() => mapRef.current && mapRef.current.invalidateSize(), 260);
+    const t = setTimeout(() => mapRef.current && mapRef.current.resize(), 260);
     return () => clearTimeout(t);
   }, [ready, resizeKey]);
 

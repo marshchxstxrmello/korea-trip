@@ -88,14 +88,14 @@ If you set the app up before this update:
 2. **GitHub → your `korea-trip` repository → Add file → Upload files.** Drag in everything from the new `korea-trip` folder and click **Commit changes**. Files with the same name are replaced.
    - Changed: `package.json`, `app/layout.js`, `app/globals.css`, `components/Dashboard.js`, `components/VisitList.js`, `components/VisitForm.js`, `components/Login.js`
    - New: `components/VisitMap.js`, `components/Icons.js`, `lib/geocode.js`, `supabase/002_map_pins.sql`
-3. Vercel rebuilds by itself. It installs the map library (Leaflet) automatically because `package.json` changed.
+3. Vercel rebuilds by itself. It installs the map library (MapLibre) automatically because `package.json` changed.
 
 **Putting your places on the map.** The map starts empty. In **List of Visits** there are three ways to add pins:
 - **Auto-locate from address** looks up every place that has an address, one per second, using OpenStreetMap's free search. Some romanised addresses won't be found.
 - **Place a pin by hand** lets you pick a place and then click its spot on the map. To fix a wrong pin, select it and click **Move pin**.
 - **Edit → Map pin** lets you paste coordinates. In Google Maps, right-click the place, then click the numbers at the top to copy them (e.g. `37.5571, 126.9368`).
 
-The map uses free CARTO dark tiles with OpenStreetMap data. They're free for personal, non-commercial use like this, with the credit shown in the corner.
+The map uses OpenFreeMap's dark style, built from OpenStreetMap data. It's free with **no API key, no sign-up and no usage limit**. The credit shows in the corner.
 
 ## Using it
 
