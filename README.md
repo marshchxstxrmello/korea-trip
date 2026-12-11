@@ -97,6 +97,21 @@ If you set the app up before this update:
 
 The map uses OpenFreeMap's dark style, built from OpenStreetMap data. It's free with **no API key, no sign-up and no usage limit**. The credit shows in the corner.
 
+## Update 3: Google Maps dark look, "my location", phone layout, keep-alive
+
+What changed:
+- **Look.** The colours now match Google Maps' dark mode: a navy background, grey panels, a blue accent and rounded pill buttons. The font is Roboto, bundled with the app.
+- **Map.** The free OpenFreeMap tiles are repainted in the same navy, teal and blue as Google Maps' dark mode.
+- **My location.** Tap the round target button on the map. Your phone or browser asks for permission once. You then see:
+  - a blue dot showing where you are (only you see it; it is never saved);
+  - the list sorted nearest first, with a **Distance** column;
+  - "~min walk" on the place card;
+  - a **Directions** button that opens walking directions.
+- **Sidebar.** On a computer, the panel button next to "Korea Trip" now hides the whole menu. The **☰** button at the top left brings it back. On a phone, ☰ opens the menu as a drawer.
+- **Supabase keep-alive.** `.github/workflows/supabase-keepalive.yml` runs a tiny query every 3 days so the free project doesn't pause. One-time setup: GitHub → this repository → **Settings → Secrets and variables → Actions → New repository secret**. Add `SUPABASE_URL` and `SUPABASE_ANON_KEY`, with the same values as on Vercel. Then open the **Actions** tab → **Supabase keep-alive** → **Run workflow** once to check it shows a green tick.
+
+No database changes are needed for this update.
+
 ## Using it
 
 - **List of Visits** → **+ New visit** asks for 5 fields: Name, Category, Address, Postal and Naver link. Any of them can be left blank.

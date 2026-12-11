@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { SEOUL_BOUNDS, SEOUL_CENTER } from '@/lib/geocode';
 
-export const CATEGORY_COLOUR = { Food: '#e9b85c', Cafe: '#5cc8b8', Shopping: '#b48cf0' };
+export const CATEGORY_COLOUR = { Food: '#f28b82', Cafe: '#81c995', Shopping: '#c58af9' };
 const DEFAULT_EMOJI = { Food: '🍽️', Cafe: '☕', Shopping: '🛍️' };
 
 // OpenFreeMap: free vector map tiles, no API key, no sign-up.
@@ -17,12 +17,52 @@ const BOUNDS = [
 ];
 const CENTER = [SEOUL_CENTER[1], SEOUL_CENTER[0]];
 
+// Repaint the free dark map in the Google Maps dark-mode colours.
+const PALETTE = {
+  land: '#1a2636',
+  water: '#0c1e28',
+  park: '#143d41',
+  building: '#22324a',
+  roadMajor: '#4a6a96',
+  roadMinor: '#2c3e57',
+  label: '#bdc1c6',
+  halo: '#1a2636',
+};
+
+function paintGoogleDark(map) {
+  const set = (id, prop, value) => {
+    try {
+      map.setPaintProperty(id, prop, value);
+    } catch (e) {
+      /* this layer doesn't have that property */
+    }
+  };
+  (map.getStyle()?.layers || []).forEach((layer) => {
+    const id = layer.id.toLowerCase();
+    if (layer.type === 'background') set(layer.id, 'background-color', PALETTE.land);
+    else if (layer.type === 'fill') {
+      if (/water|ocean|river|lake/.test(id)) set(layer.id, 'fill-color', PALETTE.water);
+      else if (/park|wood|forest|grass|green|cemetery|pitch|golf/.test(id)) set(layer.id, 'fill-color', PALETTE.park);
+      else if (/building/.test(id)) set(layer.id, 'fill-color', PALETTE.building);
+      else if (/landuse|landcover|residential|land/.test(id)) set(layer.id, 'fill-color', PALETTE.land);
+    } else if (layer.type === 'fill-extrusion') set(layer.id, 'fill-extrusion-color', PALETTE.building);
+    else if (layer.type === 'line') {
+      if (/water|river|stream|canal/.test(id)) set(layer.id, 'line-color', PALETTE.water);
+      else if (/motorway|trunk|primary|major/.test(id)) set(layer.id, 'line-color', PALETTE.roadMajor);
+      else if (/road|street|highway|secondary|tertiary|minor|service|path|bridge|tunnel/.test(id)) set(layer.id, 'line-color', PALETTE.roadMinor);
+    } else if (layer.type === 'symbol') {
+      set(layer.id, 'text-color', /water/.test(id) ? '#5f86b8' : PALETTE.label);
+      set(layer.id, 'text-halo-color', PALETTE.halo);
+    }
+  });
+}
+
 /**
  * Dark map of Seoul only (panning is locked to the city).
  * Each visit with coordinates is a pin; clicking a pin selects it.
  * When `placingId` is set, the next click on the map places that visit's pin there.
  */
-export default function VisitMap({ visits, selectedId, onSelect, placingId, onPlace, resizeKey }) {
+export default function VisitMap({ visits, selectedId, onSelect, placingId, onPlace, onLocate, resizeKey }) {
   const boxRef = useRef(null);
   const mapRef = useRef(null);
   const libRef = useRef(null);
@@ -30,7 +70,7 @@ export default function VisitMap({ visits, selectedId, onSelect, placingId, onPl
   const latest = useRef({});
   const [ready, setReady] = useState(false);
 
-  latest.current = { onSelect, onPlace, placingId };
+  latest.current = { onSelect, onPlace, placingId, onLocate };
 
   // Create the map once (MapLibre only works in the browser, so it's loaded here).
   useEffect(() => {
@@ -53,6 +93,25 @@ export default function VisitMap({ visits, selectedId, onSelect, placingId, onPl
       });
       map.touchZoomRotate.disableRotation();
       map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+      // "My location": blue dot + accuracy circle. Only ever shown to this user, never saved.
+      const geo = new maplibregl.GeolocateControl({
+        positionOptions: { enableHighAccuracy: true },
+        trackUserLocation: true,
+        showAccuracyCircle: true,
+        fitBoundsOptions: { maxZoom: 15 },
+      });
+      map.addControl(geo, 'bottom-right');
+      geo.on('geolocate', (pos) => {
+        const cb = latest.current.onLocate;
+        if (cb) cb({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      });
+      geo.on('error', () => {
+        const cb = latest.current.onLocate;
+        if (cb) cb(null);
+      });
+
+      map.on('style.load', () => paintGoogleDark(map));
 
       // If the dark style ever fails to load, fall back to the light one.
       let fellBack = false;

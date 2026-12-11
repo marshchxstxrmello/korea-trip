@@ -5,6 +5,19 @@ import VisitMap, { CATEGORY_COLOUR } from '@/components/VisitMap';
 import Icon from '@/components/Icons';
 import { toSgd } from '@/lib/fx';
 
+// Straight-line distance in metres between two { lat, lng } points.
+function metresBetween(a, b) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const fmtDistance = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
+// About 80 m a minute on foot; straight lines are shorter than streets, so this is a rough guide.
+const walkMinutes = (m) => Math.max(1, Math.round((m * 1.3) / 80));
+
 export default function VisitList({
   visits,
   favs,
@@ -27,15 +40,22 @@ export default function VisitList({
 }) {
   const [filter, setFilter] = useState('All');
   const [query, setQuery] = useState('');
+  const [here, setHere] = useState(null); // { lat, lng } once the user taps "my location"
+
+  const distanceTo = (v) => (here && v.lat != null && v.lng != null ? metresBetween(here, v) : null);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return visits.filter(
+    const list = visits.filter(
       (v) =>
         (filter === 'All' || v.category === filter) &&
         (!q || `${v.name} ${v.address || ''} ${v.subtype || ''}`.toLowerCase().includes(q))
     );
-  }, [visits, filter, query]);
+    if (!here) return list;
+    // Nearest first; places without a pin go last.
+    const d = (v) => (v.lat != null && v.lng != null ? metresBetween(here, v) : Infinity);
+    return [...list].sort((a, b) => d(a) - d(b));
+  }, [visits, filter, query, here]);
 
   const pinned = visits.filter((v) => v.lat != null && v.lng != null).length;
   const unpinned = visits.filter((v) => v.lat == null || v.lng == null);
@@ -54,6 +74,7 @@ export default function VisitList({
           onSelect={onSelect}
           placingId={placingId}
           onPlace={onPlace}
+          onLocate={setHere}
           resizeKey={resizeKey}
         />
 
@@ -115,7 +136,14 @@ export default function VisitList({
                 <Icon name="close" size={16} />
               </button>
             </div>
-            <div className="map-card-addr muted">{sel.address || 'Address not filled in'}</div>
+            <div className="map-card-addr muted">
+              {distanceTo(sel) != null && (
+                <span className="near-me">
+                  {fmtDistance(distanceTo(sel))} · ~{walkMinutes(distanceTo(sel))} min walk ·{' '}
+                </span>
+              )}
+              {sel.address || 'Address not filled in'}
+            </div>
             <div className="map-card-stats">
               <div>
                 <label>Hours</label>
@@ -142,6 +170,16 @@ export default function VisitList({
               <button className={`star ${isMyFav(sel.id) ? 'on' : ''}`} onClick={() => onFav(sel)} title="Favourite">
                 {isMyFav(sel.id) ? '★' : '☆'}
               </button>
+              {sel.lat != null && sel.lng != null && (
+                <a
+                  className="btn small"
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${sel.lat},${sel.lng}&travelmode=walking`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Icon name="walk" size={15} /> Directions
+                </a>
+              )}
               {sel.naver_url && (
                 <a className="btn small" href={sel.naver_url} target="_blank" rel="noreferrer">
                   Naver ↗
@@ -166,7 +204,11 @@ export default function VisitList({
         <div className="panel-head">
           <div>
             <h2>List of all visits</h2>
-            <p className="muted">Food, Cafe and Shopping in one list. Click a name to find it on the map.</p>
+            <p className="muted">
+              {here
+                ? 'Nearest to you first. Click a name to find it on the map.'
+                : 'Food, Cafe and Shopping in one list. Tap the location button on the map to sort by distance.'}
+            </p>
           </div>
           <button className="btn primary" onClick={onNew}>
             + New visit
@@ -187,6 +229,7 @@ export default function VisitList({
               <tr>
                 <th>ID</th>
                 <th>Name</th>
+                {here && <th>Distance</th>}
                 <th>Category</th>
                 <th>Address</th>
                 <th>Postal</th>
@@ -200,7 +243,7 @@ export default function VisitList({
             <tbody>
               {shown.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="muted">
+                  <td colSpan={here ? 11 : 10} className="muted">
                     Nothing here yet.
                   </td>
                 </tr>
@@ -222,6 +265,11 @@ export default function VisitList({
                         {v.emoji} {v.name}
                       </button>
                     </td>
+                    {here && (
+                      <td className="mono nowrap">
+                        {distanceTo(v) != null ? fmtDistance(distanceTo(v)) : <span className="muted">—</span>}
+                      </td>
+                    )}
                     <td>
                       <span className="cat" style={{ '--cat': CATEGORY_COLOUR[v.category] }}>
                         {v.category}

@@ -1,29 +1,31 @@
-/* Dark theme with gold accents (in the style of the reference designs) */
+/* Google Maps dark theme: navy canvas, grey surfaces, blue accent, pill shapes */
 :root {
-  --bg: #111214;
-  --side: #17181b;
-  --panel: #1a1b1e;
-  --panel-2: #222327;
-  --raise: #26272c;
-  --line: #2b2d32;
-  --line-2: #373a40;
-  --ink: #ecebe7;
-  --muted: #8b8e95;
-  --gold: #e9c46a;
-  --gold-ink: #1c1608;
-  --gold-soft: rgba(233, 196, 106, 0.14);
-  --gold-line: rgba(233, 196, 106, 0.55);
-  --blue: #5b95f7;
-  --danger: #ff6b6b;
-  --danger-soft: rgba(255, 107, 107, 0.16);
-  --slot-red: rgba(239, 68, 68, 0.2);
-  --slot-red-line: #ef4444;
-  --slot-yellow: rgba(234, 179, 8, 0.2);
-  --slot-yellow-line: #eab308;
-  --slot-green: rgba(34, 197, 94, 0.17);
-  --slot-green-line: #22c55e;
-  --side-w: 248px;
-  --side-w-collapsed: 68px;
+  /* Google Maps dark palette */
+  --bg: #1a2636; /* map-canvas navy */
+  --side: #202124;
+  --panel: #202124;
+  --panel-2: #2a2b2f;
+  --raise: #35363a;
+  --line: #303134;
+  --line-2: #3c4043;
+  --ink: #e8eaed;
+  --muted: #9aa0a6;
+  --accent: #8ab4f8;
+  --accent-ink: #202124;
+  --accent-soft: rgba(138, 180, 248, 0.16);
+  --accent-line: rgba(138, 180, 248, 0.55);
+  --teal: #4abab6;
+  --blue: #8ab4f8;
+  --danger: #f28b82;
+  --danger-soft: rgba(242, 139, 130, 0.16);
+  --slot-red: rgba(242, 139, 130, 0.16);
+  --slot-red-line: #f28b82;
+  --slot-yellow: rgba(253, 214, 99, 0.16);
+  --slot-yellow-line: #fdd663;
+  --slot-green: rgba(129, 201, 149, 0.18);
+  --slot-green-line: #81c995;
+  --shadow: 0 2px 6px 2px rgba(0, 0, 0, 0.35);
+  --side-w: 256px;
   color-scheme: dark;
 }
 
@@ -37,7 +39,7 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 14px/1.45 Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+  font: 14px/1.45 Roboto, system-ui, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
 }
 
 a {
@@ -111,7 +113,7 @@ h2 {
   text-decoration: none;
 }
 .btn:hover {
-  border-color: #4a4d55;
+  border-color: #5f6368;
   text-decoration: none;
 }
 .btn:disabled {
@@ -119,9 +121,9 @@ h2 {
   cursor: default;
 }
 .btn.primary {
-  background: var(--gold);
-  border-color: var(--gold);
-  color: var(--gold-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
   font-weight: 600;
 }
 .btn.danger {
@@ -148,7 +150,7 @@ h2 {
 .link {
   border: none;
   background: none;
-  color: var(--gold);
+  color: var(--accent);
   cursor: pointer;
   font: inherit;
 }
@@ -162,7 +164,7 @@ h2 {
   text-align: left;
 }
 .link-row:hover {
-  color: var(--gold);
+  color: var(--accent);
 }
 
 /* ───── Brand ───── */
@@ -201,7 +203,7 @@ h2 {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: radial-gradient(1200px 600px at 70% -10%, #2a2b31 0%, var(--bg) 60%);
+  background: radial-gradient(1200px 600px at 70% -10%, #24344a 0%, var(--bg) 60%);
 }
 .login-card {
   width: 100%;
@@ -264,15 +266,15 @@ h2 {
   opacity: 1;
 }
 .sidebar nav button.active {
-  background: var(--gold-soft);
-  color: var(--gold);
+  background: var(--accent-soft);
+  color: var(--accent);
   opacity: 1;
 }
 .nav-count {
   margin-left: auto;
   font-size: 12px;
-  background: var(--gold);
-  color: var(--gold-ink);
+  background: var(--accent);
+  color: var(--accent-ink);
   border-radius: 999px;
   padding: 1px 8px;
   font-weight: 600;
@@ -336,25 +338,12 @@ h2 {
   padding: 4px 11px;
 }
 
-/* Collapsed sidebar: icons only, more room for the map */
+/* Collapsed sidebar: fully hidden; the ☰ button in the top bar brings it back */
 .sidebar.collapsed {
-  width: var(--side-w-collapsed);
-  padding: 16px 10px;
-}
-.sidebar.collapsed .brand-text,
-.sidebar.collapsed .nav-label,
-.sidebar.collapsed .nav-count,
-.sidebar.collapsed .side-section,
-.sidebar.collapsed .collapse-btn {
-  display: none;
-}
-.sidebar.collapsed .brand {
-  justify-content: center;
-  padding: 2px 0 18px;
-}
-.sidebar.collapsed nav button {
-  justify-content: center;
-  padding: 11px 0;
+  width: 0;
+  padding: 0;
+  border-right: 0;
+  overflow: hidden;
 }
 .desk-only {
   display: inline-grid;
@@ -374,7 +363,7 @@ main {
   align-items: center;
   gap: 12px;
   padding: 12px 20px;
-  background: rgba(17, 18, 20, 0.88);
+  background: rgba(32, 33, 36, 0.92);
   backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--line);
 }
@@ -402,8 +391,8 @@ main {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #f08a5d;
-  box-shadow: 0 0 0 3px rgba(240, 138, 93, 0.18);
+  background: #81c995;
+  box-shadow: 0 0 0 3px rgba(129, 201, 149, 0.2);
 }
 .user-chip {
   font-size: 12px;
@@ -459,7 +448,7 @@ main {
   border-radius: 6px;
 }
 .feed li.unread {
-  background: var(--gold-soft);
+  background: var(--accent-soft);
 }
 .invites {
   display: flex;
@@ -469,7 +458,7 @@ main {
 }
 .invite {
   background: var(--panel-2);
-  border: 1px solid var(--gold-line);
+  border: 1px solid var(--accent-line);
   border-radius: 10px;
   padding: 10px;
   display: flex;
@@ -519,7 +508,7 @@ td {
   vertical-align: middle;
 }
 th {
-  background: #0d0e10;
+  background: var(--panel);
   color: var(--ink);
   font-weight: 500;
   white-space: nowrap;
@@ -529,7 +518,7 @@ tbody tr:hover {
   background: rgba(255, 255, 255, 0.025);
 }
 tr.row-sel {
-  background: var(--gold-soft);
+  background: var(--accent-soft);
 }
 td.emoji {
   font-size: 20px;
@@ -552,15 +541,15 @@ td.emoji {
   background: none;
   font-size: 18px;
   cursor: pointer;
-  color: #5d6068;
+  color: #5f6368;
 }
 .star.on {
-  color: var(--gold);
+  color: var(--accent);
 }
 .fav-chip {
   display: inline-block;
-  background: var(--gold-soft);
-  color: var(--gold);
+  background: var(--accent-soft);
+  color: var(--accent);
   border-radius: 999px;
   padding: 2px 9px;
   margin: 2px 4px 2px 0;
@@ -587,7 +576,7 @@ td.emoji {
 .tabs-inline button.active {
   color: var(--ink);
   background: var(--panel);
-  box-shadow: inset 0 -2px 0 var(--gold);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 
 /* ───── Map (List of Visits) ───── */
@@ -599,7 +588,7 @@ td.emoji {
   border: 1px solid var(--line);
   border-radius: 16px;
   overflow: hidden;
-  background: #0e0f11;
+  background: var(--bg);
 }
 .map {
   position: absolute;
@@ -615,7 +604,7 @@ td.emoji {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(26, 27, 30, 0.92);
+  background: var(--raise);
   border: 1px solid var(--line-2);
   border-radius: 12px;
   padding: 8px 10px 8px 14px;
@@ -646,7 +635,7 @@ td.emoji {
   bottom: 14px;
   display: flex;
   gap: 12px;
-  background: rgba(26, 27, 30, 0.92);
+  background: var(--raise);
   border: 1px solid var(--line-2);
   border-radius: 10px;
   padding: 6px 12px;
@@ -669,8 +658,8 @@ td.emoji {
   gap: 10px;
   flex-wrap: wrap;
   max-width: calc(100% - 28px);
-  background: rgba(26, 27, 30, 0.95);
-  border: 1px solid var(--gold-line);
+  background: var(--raise);
+  border: 1px solid var(--accent-line);
   border-radius: 12px;
   padding: 8px 12px;
   font-size: 13px;
@@ -685,10 +674,10 @@ td.emoji {
   top: 68px;
   right: 14px;
   width: min(380px, calc(100% - 28px));
-  background: #151618;
-  border: 1.5px solid var(--gold-line);
+  background: var(--panel);
+  border: 1.5px solid var(--accent-line);
   border-radius: 14px;
-  box-shadow: 0 0 0 4px rgba(233, 196, 106, 0.08), 0 20px 50px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 0 0 4px rgba(138, 180, 248, 0.08), 0 20px 50px rgba(0, 0, 0, 0.6);
   padding: 14px;
 }
 .map-card-head {
@@ -758,7 +747,7 @@ td.emoji {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: #1b1c20;
+  background: var(--raise);
   border: 2px solid var(--pin);
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35);
   font-size: 16px;
@@ -772,8 +761,8 @@ td.emoji {
 .pin.sel {
   transform: scale(1.2);
   z-index: 3;
-  border-color: var(--gold);
-  box-shadow: 0 0 0 4px rgba(233, 196, 106, 0.35), 0 0 18px rgba(233, 196, 106, 0.45);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px rgba(138, 180, 248, 0.35), 0 0 18px rgba(138, 180, 248, 0.45);
 }
 .pin-label {
   position: absolute;
@@ -781,7 +770,7 @@ td.emoji {
   left: 50%;
   transform: translateX(-50%);
   white-space: nowrap;
-  background: #1b1c20;
+  background: var(--raise);
   color: var(--ink);
   border: 1px solid var(--line-2);
   border-radius: 8px;
@@ -799,7 +788,7 @@ td.emoji {
   cursor: crosshair;
 }
 .maplibregl-ctrl-group {
-  background: #1b1c20 !important;
+  background: var(--raise) !important;
   border: 1px solid var(--line-2);
   border-radius: 10px !important;
   overflow: hidden;
@@ -811,7 +800,7 @@ td.emoji {
   filter: invert(1) brightness(0.9);
 }
 .maplibregl-ctrl-attrib {
-  background: rgba(17, 18, 20, 0.8) !important;
+  background: rgba(32, 33, 36, 0.85) !important;
   color: var(--muted);
 }
 .maplibregl-ctrl-attrib a {
@@ -877,7 +866,7 @@ td.emoji {
 }
 .cal-head {
   display: grid;
-  background: #0d0e10;
+  background: var(--panel);
   border-bottom: 1px solid var(--line-2);
   font-weight: 500;
   font-size: 12px;
@@ -900,7 +889,7 @@ td.emoji {
   position: absolute;
   left: 0;
   right: 0;
-  border-top: 1px solid #222428;
+  border-top: 1px solid var(--line);
 }
 .cal-time {
   display: inline-block;
@@ -913,7 +902,7 @@ td.emoji {
   position: absolute;
   top: 0;
   bottom: 0;
-  background: repeating-linear-gradient(45deg, #15161a, #15161a 6px, #1a1b1f 6px, #1a1b1f 12px);
+  background: repeating-linear-gradient(45deg, #1d2430, #1d2430 6px, #202836 6px, #202836 12px);
 }
 .slot {
   position: absolute;
@@ -954,7 +943,7 @@ td.emoji {
   box-shadow: inset 0 0 0 1px var(--blue);
 }
 .slot.selected {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--accent);
   z-index: 2;
 }
 .slot-toolbar {
@@ -964,7 +953,7 @@ td.emoji {
   gap: 10px;
   flex-wrap: wrap;
   background: var(--panel-2);
-  border: 1px solid var(--gold-line);
+  border: 1px solid var(--accent-line);
   border-radius: 12px;
   padding: 10px 12px;
   margin-bottom: 10px;
@@ -1062,7 +1051,7 @@ td.emoji {
   font: inherit;
   font-size: 14px;
   color: var(--ink);
-  background: #121315;
+  background: var(--raise);
   padding: 9px 11px;
   border: 1px solid var(--line-2);
   border-radius: 9px;
@@ -1071,7 +1060,7 @@ td.emoji {
 .form input:focus,
 .form select:focus,
 .login-card input:focus {
-  border-color: var(--gold-line);
+  border-color: var(--accent-line);
 }
 .form-row {
   display: flex;
@@ -1098,6 +1087,177 @@ td.emoji {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
 
+/* ───── Google-style shapes ───── */
+.btn {
+  justify-content: center;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-weight: 500;
+}
+.btn.small {
+  padding: 5px 12px;
+}
+.btn.primary {
+  box-shadow: none;
+}
+.icon-btn {
+  border-radius: 50%;
+  padding: 8px;
+}
+.logo {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 12px;
+}
+.sidebar nav button {
+  border-radius: 999px;
+  padding: 11px 16px;
+}
+.sidebar nav button.active {
+  font-weight: 500;
+}
+.topbar {
+  border-bottom: 0;
+  box-shadow: 0 1px 0 var(--line);
+}
+.menu-toggle {
+  background: var(--raise);
+  color: var(--ink);
+}
+.user-chip {
+  background: var(--raise);
+  border: 0;
+  padding: 5px 12px;
+}
+.badge {
+  background: var(--danger);
+  color: var(--accent-ink);
+  border: 0;
+}
+.panel,
+.card,
+.hour {
+  border: 0;
+  border-radius: 20px;
+}
+.panel {
+  padding: 20px;
+}
+.hour {
+  border-radius: 14px;
+}
+.cal,
+.modal,
+.bell-panel {
+  border-radius: 20px;
+}
+th {
+  color: var(--muted);
+  background: var(--panel);
+}
+th,
+td {
+  border-bottom-style: solid;
+  border-bottom-color: var(--line);
+}
+.tabs-inline {
+  border-bottom: 0;
+  gap: 8px;
+}
+.tabs-inline button {
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--ink);
+  padding: 6px 16px;
+  font-weight: 500;
+}
+.tabs-inline button.active {
+  background: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+  box-shadow: none;
+}
+.form input,
+.form select,
+.login-card input {
+  border-radius: 999px;
+  padding: 11px 16px;
+  background: var(--raise);
+}
+.login-card {
+  border: 0;
+  border-radius: 24px;
+}
+
+/* Map: Maps-style floating search pill, round buttons, blue location dot */
+.map-shell {
+  border: 0;
+  border-radius: 20px;
+}
+.map-search {
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px 10px 18px;
+  box-shadow: var(--shadow);
+}
+.map-search .kbd {
+  border: 0;
+  border-radius: 999px;
+  background: var(--panel-2);
+}
+.map-legend,
+.map-banner {
+  border: 0;
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+}
+.map-banner {
+  border-radius: 16px;
+}
+.map-card {
+  background: var(--panel);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px 2px rgba(0, 0, 0, 0.45);
+}
+.map-card-actions {
+  border-top-color: var(--line-2);
+}
+.near-me {
+  color: var(--accent);
+  font-weight: 500;
+}
+.pin {
+  background: var(--raise);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.maplibregl-ctrl-group {
+  background: var(--raise) !important;
+  border: 0;
+  border-radius: 999px !important;
+  box-shadow: var(--shadow) !important;
+}
+.maplibregl-ctrl-group button {
+  width: 40px !important;
+  height: 40px !important;
+}
+.maplibregl-ctrl-geolocate .maplibregl-ctrl-icon {
+  filter: none !important;
+}
+.maplibregl-user-location-dot,
+.maplibregl-user-location-dot::before {
+  background-color: var(--accent) !important;
+}
+.maplibregl-user-location-dot::after {
+  border-color: #fff !important;
+}
+.maplibregl-user-location-accuracy-circle {
+  background-color: rgba(138, 180, 248, 0.14) !important;
+  border: 1px solid rgba(138, 180, 248, 0.35);
+}
+
 /* ───── Phones ───── */
 @media (max-width: 760px) {
   .sidebar,
@@ -1111,6 +1271,16 @@ td.emoji {
   }
   .sidebar.open {
     transform: none;
+  }
+  .sidebar.collapsed {
+    padding: 16px 12px;
+    overflow-y: auto;
+    border-radius: 0 24px 24px 0;
+  }
+  .sidebar {
+    border-radius: 0 24px 24px 0;
+    border-right: 0;
+    box-shadow: 4px 0 16px rgba(0, 0, 0, 0.5);
   }
   .sidebar.collapsed .brand-text,
   .sidebar.collapsed .nav-label,
@@ -1146,7 +1316,8 @@ td.emoji {
     flex-direction: column;
   }
   .map-shell {
-    height: 72vh;
+    height: calc(100vh - 140px);
+    border-radius: 16px;
   }
   .map-card {
     top: auto;

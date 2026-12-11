@@ -59,7 +59,7 @@ export default function Login() {
       <form className="login-card" onSubmit={submit}>
         <div className="brand login-brand">
           <span className="logo">K</span>
-          <span className="brand-text">korea trip</span>
+          <span className="brand-text">Korea Trip</span>
         </div>
         <p className="muted">21-Dec-26 → 11-Jan-27 · Yonsei, Seoul</p>
 

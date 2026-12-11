@@ -1,6 +1,7 @@
 // Simple line icons (24×24, drawn with the current text colour).
 
 const PATHS = {
+  menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   panel: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
@@ -73,6 +74,12 @@ const PATHS = {
   chevron: <path d="M6 15l6-6 6 6" />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
+  walk: (
+    <>
+      <circle cx="13" cy="4" r="2" />
+      <path d="M10 21l2-6 3 3v3M9 12l2-4 4 1 2 4M11 8l-2 5" />
+    </>
+  ),
   target: (
     <>
       <circle cx="12" cy="12" r="7" />

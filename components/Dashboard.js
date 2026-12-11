@@ -319,8 +319,8 @@ export default function Dashboard({ session }) {
       <aside className={`sidebar ${menuOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
         <div className="brand">
           <span className="logo">K</span>
-          <span className="brand-text">korea trip</span>
-          <button className="icon-btn collapse-btn" onClick={toggleCollapsed} aria-label="Collapse sidebar" title="Collapse sidebar">
+          <span className="brand-text">Korea Trip</span>
+          <button className="icon-btn collapse-btn" onClick={toggleCollapsed} aria-label="Hide menu" title="Hide menu">
             <Icon name="panel" />
           </button>
         </div>
@@ -372,12 +372,12 @@ export default function Dashboard({ session }) {
 
       <main>
         <header className="topbar">
-          <button className="icon-btn menu-btn" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
-            <Icon name="panel" />
+          <button className="icon-btn menu-btn menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menu">
+            <Icon name="menu" size={20} />
           </button>
           {collapsed && (
-            <button className="icon-btn desk-only" onClick={toggleCollapsed} aria-label="Expand sidebar" title="Expand sidebar">
-              <Icon name="panel" />
+            <button className="icon-btn desk-only menu-toggle" onClick={toggleCollapsed} aria-label="Show menu" title="Show menu">
+              <Icon name="menu" size={20} />
             </button>
           )}
           <div className="topbar-title">{current?.label}</div>
